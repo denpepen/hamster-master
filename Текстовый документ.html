@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hamster Master</title>
+    <style>
+        body {
+            margin: 0; padding: 0; background: linear-gradient(#1a1a2e, #16213e);
+            color: white; font-family: Arial, sans-serif; text-align: center;
+            height: 100vh; overflow: hidden; touch-action: manipulation;
+        }
+        #hamster {
+            font-size: 180px; cursor: pointer; margin: 20px 0;
+            transition: transform 0.08s;
+            user-select: none;
+        }
+        #hamster:active { transform: scale(0.85); }
+        #score { font-size: 28px; margin: 10px; }
+        #profit { font-size: 18px; color: #00ff9d; }
+        .upgrades {
+            padding: 15px; max-height: 45vh; overflow-y: auto;
+        }
+        .card {
+            background: rgba(255,255,255,0.1); margin: 10px; padding: 12px;
+            border-radius: 12px; display: flex; align-items: center;
+            gap: 15px; text-align: left;
+        }
+        .card:hover { background: rgba(255,255,255,0.2); }
+        button { background: #00ff9d; color: black; border: none; padding: 12px 20px; border-radius: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="score">0 HMR</div>
+    <div id="profit">Прибыль в секунду: 0</div>
+    
+    <div id="hamster">🐹</div>
+    
+    <div class="upgrades" id="upgrades"></div>
+
+    <script>
+        let score = 0;
+        let profitPerSecond = 0;
+        let clickPower = 1;
+
+        const scoreEl = document.getElementById('score');
+        const profitEl = document.getElementById('profit');
+        const hamsterEl = document.getElementById('hamster');
+        const upgradesEl = document.getElementById('upgrades');
+
+        // Пример карточек (как в Hamster)
+        let upgrades = [
+            { id: 1, name: "🐹 Маленький Хомяк", cost: 50, profit: 2, level: 0 },
+            { id: 2, name: "🍎 Кормушка", cost: 200, profit: 8, level: 0 },
+            { id: 3, name: "🏠 Домик", cost: 1000, profit: 40, level: 0 },
+            { id: 4, name: "🚀 Ракета", cost: 5000, profit: 180, level: 0 },
+        ];
+
+        function updateUI() {
+            scoreEl.textContent = Math.floor(score) + " HMR";
+            profitEl.textContent = `Прибыль в секунду: ${profitPerSecond}`;
+        }
+
+        // Тап по хомяку
+        hamsterEl.addEventListener('click', (e) => {
+            score += clickPower;
+            
+            // Эффект клика
+            const clickEffect = document.createElement('div');
+            clickEffect.textContent = `+${clickPower}`;
+            clickEffect.style.position = 'absolute';
+            clickEffect.style.left = e.clientX + 'px';
+            clickEffect.style.top = e.clientY - 30 + 'px';
+            clickEffect.style.color = '#00ff9d';
+            clickEffect.style.fontSize = '20px';
+            clickEffect.style.pointerEvents = 'none';
+            document.body.appendChild(clickEffect);
+            
+            setTimeout(() => clickEffect.remove(), 800);
+            
+            updateUI();
+        });
+
+        // Покупка улучшения
+        function buyUpgrade(id) {
+            const upgrade = upgrades.find(u => u.id === id);
+            if (score >= upgrade.cost) {
+                score -= upgrade.cost;
+                upgrade.level++;
+                profitPerSecond += upgrade.profit;
+                upgrade.cost = Math.floor(upgrade.cost * 1.6); // рост цены
+                renderUpgrades();
+                updateUI();
+            } else {
+                alert("Недостаточно монет!");
+            }
+        }
+
+        function renderUpgrades() {
+            upgradesEl.innerHTML = '';
+            upgrades.forEach(upgrade => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div style="font-size:40px;">${upgrade.name.split(' ')[0]}</div>
+                    <div style="flex:1">
+                        <div><strong>${upgrade.name}</strong></div>
+                        <div>Прибыль: +${upgrade.profit}/сек</div>
+                        <div>Уровень: ${upgrade.level}</div>
+                    </div>
+                    <button onclick="buyUpgrade(${upgrade.id})">${upgrade.cost} HMR</button>
+                `;
+                upgradesEl.appendChild(card);
+            });
+        }
+
+        // Автосохранение + доход в секунду
+        setInterval(() => {
+            score += profitPerSecond / 10; // 10 тиков в секунду
+            updateUI();
+        }, 100);
+
+        // Сохранение в localStorage
+        setInterval(() => {
+            localStorage.setItem('hamsterMasterSave', JSON.stringify({
+                score, profitPerSecond, upgrades, clickPower
+            }));
+        }, 5000);
+
+        // Загрузка сохранения
+        const saved = localStorage.getItem('hamsterMasterSave');
+        if (saved) {
+            const data = JSON.parse(saved);
+            score = data.score || 0;
+            profitPerSecond = data.profitPerSecond || 0;
+            upgrades = data.upgrades || upgrades;
+            clickPower = data.clickPower || 1;
+        }
+
+        renderUpgrades();
+        updateUI();
+
+        // Telegram Mini App
+        if (window.Telegram?.WebApp) {
+            Telegram.WebApp.ready();
+            Telegram.WebApp.expand();
+            Telegram.WebApp.setHeaderColor('#1a1a2e');
+        }
+    </script>
+</body>
+</html>
